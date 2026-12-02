@@ -29,6 +29,7 @@ final class MiaoInterface implements Listener {
     final PlayerTitles titles;
     final ReleaseNews releaseNews;
     final CommunityLife community;
+    private final BoxSales boxSales;
     final DummyControls bots;
     private final YamlConfiguration prefs = new YamlConfiguration();
     private final File file;
@@ -57,6 +58,7 @@ final class MiaoInterface implements Listener {
         titles=new PlayerTitles(p,this);
         releaseNews=new ReleaseNews(p);
         community=new CommunityLife(p,this);
+        boxSales=new BoxSales(p,this);
         bots=new DummyControls(p,this);
         new BedrockCommandNames(p,this);
         new BedrockPerformance(p,this);
@@ -179,6 +181,7 @@ final class MiaoInterface implements Listener {
         if(a[0].equals("menu")){openServiceMenu(p,a.length>1?a[1]:"survival");return true;}
         if(a[0].equals("shop")){openShop(p,a.length>1?a[1]:null);return true;}
         if(a[0].equals("sell")){openSell(p);return true;}
+        if(a[0].equals("sellbox")){boxSales.open(p);return true;}
         if(a[0].equals("bots"))return bots.command(p,Arrays.copyOfRange(a,1,a.length));
         if(a[0].equals("deathback")){deathBack(p);return true;}
         if(a[0].equals("land"))return plugin.land(p,Arrays.copyOfRange(a,1,a.length));

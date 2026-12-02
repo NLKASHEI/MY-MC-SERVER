@@ -53,7 +53,7 @@ final class ShopCatalogRepair {
         try {
             for(String folder:List.of("sections","shops")) {
                 File dir=new File(plugin.getDataFolder().getParentFile(),"EconomyShopGUI/"+folder);
-                File[] files=dir.listFiles(f->f.isFile()&&f.getName().matches(".+\\.yml\\.before-(back-v099|economy-v098|v098|catalog-v0913)"));
+                File[] files=dir.listFiles(f->f.isFile()&&f.getName().matches(".+\\.yml\\.before-(back-v099|economy-v098|v098|catalog-v0913|sell-prices-v0926)"));
                 if(files==null)continue;
                 for(File file:files) {
                     File target=new File(plugin.getDataFolder(),"config-backups/v0913/EconomyShopGUI/"+folder+"/"+file.getName());

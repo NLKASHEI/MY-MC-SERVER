@@ -48,5 +48,5 @@ pages:
         sell: 0.1
       '12':
         material: GLOW_INK_SAC
-        buy: -1
+        buy: 6
         sell: 0.2

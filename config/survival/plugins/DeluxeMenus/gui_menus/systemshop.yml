@@ -143,10 +143,19 @@ items:
     material: BROWN_STAINED_GLASS_PANE
     slot: 19
     display_name: ' '
-  frame_20:
-    material: BROWN_STAINED_GLASS_PANE
+  sellbox:
+    material: SHULKER_BOX
     slot: 20
-    display_name: ' '
+    display_name: '&a潜影盒矿产回收'
+    lore:
+    - '&7主手拿着潜影盒，先看报价再确认'
+    - '&7盒子和其他物品会保留'
+    left_click_commands:
+    - '[close]'
+    - '[player] miao sellbox'
+    right_click_commands:
+    - '[close]'
+    - '[player] miao sellbox'
   frame_24:
     material: BROWN_STAINED_GLASS_PANE
     slot: 24

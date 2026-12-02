@@ -8,7 +8,46 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.scoreboard.*;
 import me.ryanhamshire.GriefPrevention.*;
 public class MiaoSmoke extends JavaPlugin {
- public void onEnable(){Bukkit.getScheduler().runTaskLater(this,()->{if(getConfig().getBoolean("bots-only",false)){try{botsCheck((MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer"));}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("spawn-only",false)){try{spawnOperatorCheck((MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer"));}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"SPAWN_OP_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("community-only",false)){try{var m=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");communityCheck(m);titlesCheck(m,Bukkit.getWorld("world"));uiCheck();}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"COMMUNITY_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("titles-only",false)){try{var m=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");titlesCheck(m,Bukkit.getWorld("world"));namesCheck(m,Bukkit.getWorld("world"));uiCheck();}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"TITLES_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("cramming-only",false)){crammingCheck();}else if(getConfig().getBoolean("sync-only",false)){try{var m=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");syncCheck(m,Bukkit.getWorld("world"));samePlatformCheck(m,Bukkit.getWorld("world"));syncMenuCheck(m,Bukkit.getWorld("world"));syncIdentityCheck(m,Bukkit.getWorld("world"));uiCheck();}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"SYNC_FOCUSED_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("mining-only",false)){try{var m=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");miningCheck(m,Bukkit.getWorld("world"));worldPolicyCheck(m);}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"MINING_FOCUSED_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("ui-only",false))uiCheck();else check();},40);}
+ public void onEnable(){Bukkit.getScheduler().runTaskLater(this,()->{if(getConfig().getBoolean("box-sales-only")){boxSalesCheck();}else if(getConfig().getBoolean("bots-only",false)){try{botsCheck((MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer"));}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("spawn-only",false)){try{spawnOperatorCheck((MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer"));}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"SPAWN_OP_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("community-only",false)){try{var m=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");communityCheck(m);titlesCheck(m,Bukkit.getWorld("world"));uiCheck();}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"COMMUNITY_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("titles-only",false)){try{var m=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");titlesCheck(m,Bukkit.getWorld("world"));namesCheck(m,Bukkit.getWorld("world"));uiCheck();}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"TITLES_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("cramming-only",false)){crammingCheck();}else if(getConfig().getBoolean("sync-only",false)){try{var m=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");syncCheck(m,Bukkit.getWorld("world"));samePlatformCheck(m,Bukkit.getWorld("world"));syncMenuCheck(m,Bukkit.getWorld("world"));syncIdentityCheck(m,Bukkit.getWorld("world"));uiCheck();}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"SYNC_FOCUSED_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("mining-only",false)){try{var m=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");miningCheck(m,Bukkit.getWorld("world"));worldPolicyCheck(m);}catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"MINING_FOCUSED_SMOKE_FAIL",e);}}else if(getConfig().getBoolean("ui-only",false))uiCheck();else check();},40);}
+
+ void boxSalesCheck() {
+  try {
+   var plugin=(MiaoServer)Bukkit.getPluginManager().getPlugin("MiaoServer");
+   var handler=get(get(plugin,"ui"),"boxSales");
+   var method=handler.getClass().getDeclaredMethod("quote",Player.class,org.bukkit.inventory.ItemStack.class);
+   method.setAccessible(true);
+   UUID id=UUID.randomUUID();
+   Player player=(Player)Proxy.newProxyInstance(getClass().getClassLoader(),new Class[]{Player.class},(p,m,a)->switch(m.getName()){
+    case "getUniqueId"->id;case "getName"->"BoxQuoteFixture";case "hasPermission","isOnline"->true;
+    case "getWorld"->Bukkit.getWorld("world");case "getLocale"->"zh_cn";default->null;
+   });
+   var item=new org.bukkit.inventory.ItemStack(Material.BLUE_SHULKER_BOX);
+   var meta=(org.bukkit.inventory.meta.BlockStateMeta)item.getItemMeta();
+   meta.setDisplayName("矿工的盒子");
+   var state=(org.bukkit.block.ShulkerBox)meta.getBlockState();
+   state.getInventory().setItem(0,new org.bukkit.inventory.ItemStack(Material.DIAMOND,64));
+   state.getInventory().setItem(1,new org.bukkit.inventory.ItemStack(Material.DIAMOND,2));
+   state.getInventory().setItem(2,new org.bukkit.inventory.ItemStack(Material.GLOW_INK_SAC,3));
+   var named=new org.bukkit.inventory.ItemStack(Material.DIAMOND);
+   var namedMeta=named.getItemMeta();namedMeta.setDisplayName("礼物");named.setItemMeta(namedMeta);
+   state.getInventory().setItem(3,named);
+   meta.setBlockState(state);item.setItemMeta(meta);
+   var quote=method.invoke(handler,player,item);
+   ok(quote!=null,"live shop quotes a shulker with multiple stacks");
+   Method count=quote.getClass().getDeclaredMethod("count"),total=quote.getClass().getDeclaredMethod("total"),box=quote.getClass().getDeclaredMethod("box");
+   for(Method accessor:List.of(count,total,box))accessor.setAccessible(true);
+   ok((int)count.invoke(quote)==66&&Math.abs((double)total.invoke(quote)-792)<0.01,"live quote matches 66 diamonds, got "+count.invoke(quote)+" for "+total.invoke(quote));
+   var remainder=(org.bukkit.inventory.ItemStack)box.invoke(quote);
+   var remainderMeta=(org.bukkit.inventory.meta.BlockStateMeta)remainder.getItemMeta();
+   var remaining=((org.bukkit.block.ShulkerBox)remainderMeta.getBlockState()).getInventory();
+   ok(remaining.getItem(0)==null&&remaining.getItem(1)==null&&remaining.getItem(2).getAmount()==3&&named.equals(remaining.getItem(3)),"only plain minerals removed, in place");
+   ok(remainder.getType()==Material.BLUE_SHULKER_BOX&&remainderMeta.getDisplayName().equals(meta.getDisplayName())&&!item.equals(remainder),"original box and metadata preserved");
+   var drops=me.gypopo.economyshopgui.api.EconomyShopGUIHook.getShopSection("nlk_drops");
+   var ink=drops.getShopItems().stream().filter(product->product.getItemToGive().getType()==Material.GLOW_INK_SAC).findFirst().orElseThrow();
+   ok(ink.getBuyPrice()==6&&ink.getSellPrice()==0.2,"live glow ink buyback prices");
+   getLogger().info("BOX_SALES_SMOKE_PASS");
+  } catch(Throwable e) {getLogger().log(java.util.logging.Level.SEVERE,"BOX_SALES_SMOKE_FAIL",e);}
+ }
 
  void botsCheck(MiaoServer plugin)throws Exception {
   var manager=io.github.hello09x.fakeplayer.core.Main.getInjector().getInstance(io.github.hello09x.fakeplayer.core.manager.FakeplayerManager.class);
@@ -108,7 +147,7 @@ public class MiaoSmoke extends JavaPlugin {
    var catalog=(Map<?,?>)get(titles,"catalog");ok(catalog.size()>=70,"rich milestone catalog installed");
    Method command=type.getDeclaredMethod("command",Player.class,String[].class);command.setAccessible(true);command.invoke(titles,player,(Object)new String[]{"all"});ok(top[0]!=null&&top[0].getSize()==54,"Java title collection panel opens");
    Method customInput=type.getDeclaredMethod("customInput",Player.class);customInput.setAccessible(true);customInput.invoke(titles,player);var cancel=net.kyori.adventure.text.Component.text("取消");var inputEvent=new io.papermc.paper.event.player.AsyncChatEvent(false,player,new HashSet<>(),io.papermc.paper.chat.ChatRenderer.defaultRenderer(),cancel,cancel,net.kyori.adventure.chat.SignedMessage.system("cancel",null));customText.invoke(titles,inputEvent);ok(inputEvent.isCancelled(),"custom text input and cancellation never broadcast");
-   Method news=get(ui,"releaseNews").getClass().getDeclaredMethod("show",Player.class);news.setAccessible(true);news.invoke(get(ui,"releaseNews"),player);ok(messages.stream().anyMatch(s->s.contains(plugin.getPluginMeta().getVersion()))&&messages.stream().anyMatch(s->s.contains("假人")),"current version news announces current release features");
+   Method news=get(ui,"releaseNews").getClass().getDeclaredMethod("show",Player.class);news.setAccessible(true);news.invoke(get(ui,"releaseNews"),player);ok(messages.stream().anyMatch(s->s.contains(plugin.getPluginMeta().getVersion()))&&messages.stream().anyMatch(s->s.contains("潜影盒")),"current version news announces current release features");
    // Unknown Vault outcomes remain blocked until an operator explicitly resolves the recorded intent.
    data.set(base+".purchase.title","sunset");data.set(base+".purchase.price",5000);count=withdrawals[0];ok(!(boolean)purchase.invoke(titles,player,"sunset")&&withdrawals[0]==count,"pending intent blocks another debit");
    Method admin=type.getDeclaredMethod("admin",org.bukkit.command.CommandSender.class,String[].class);admin.setAccessible(true);admin.invoke(titles,Bukkit.getConsoleSender(),(Object)new String[]{"resolve",id.toString(),"cancel"});ok(!data.contains(base+".purchase")&&withdrawals[0]==count,"operator review clears intent without another money operation");

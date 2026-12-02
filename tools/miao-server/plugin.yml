@@ -1,11 +1,11 @@
 name: MiaoServer
 prefix: NLK
-version: 0.9.27
+version: 0.9.28
 main: cn.nankexi.MiaoServer
 api-version: '26.2'
 depend: [GriefPrevention, AuthMe, floodgate, WorldEdit, WorldGuard, Vault, Scythe, Multiverse-Core, Multiverse-Inventories]
-softdepend: [FakePlayer-CE, ViaVersion, SkinsRestorer, PlaceholderAPI]
-loadbefore: [Backuper, DeluxeMenus, VeinMiner, AuraSkills, EconomyShopGUI, BlueMap]
+softdepend: [FakePlayer-CE, ViaVersion, SkinsRestorer, PlaceholderAPI, EconomyShopGUI]
+loadbefore: [Backuper, DeluxeMenus, VeinMiner, AuraSkills, BlueMap]
 commands:
   communityadmin:
     description: 社区交付核对

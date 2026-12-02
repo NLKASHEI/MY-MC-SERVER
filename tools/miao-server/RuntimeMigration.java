@@ -37,6 +37,7 @@ final class RuntimeMigration {
         CommunitySetup.apply(plugin);
         RelicShopSetup.apply(plugin);
         SellPriceSetup.apply(plugin);
+        BoxShopSetup.apply(plugin);
         MiningVeinSetup.apply(plugin);
         MiningDimensions.prepare(plugin);
         File marker = new File(plugin.getDataFolder(), "ui-fixes-v080.done");

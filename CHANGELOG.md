@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.9.28
+
+- 荧光墨囊开放购买，单件 6 金币，回收 0.20 金币。
+- 系统商店新增潜影盒矿产回收。手持盒子确认报价后出售可回收矿物，保留盒子及其他物品。
+- 隔离旧商店价格备份，避免旧价覆盖正式商品表。
+- 更新 EconomyShopGUI、QuickShop-Hikari、ViaVersion、ViaBackwards、Skript、WorldEdit、Multiverse-Core、GSit、Chunky 和 Backuper。
+
 ## 0.9.27
 
 - 假人每人上限5个，新增按归属分别管理的PC/PE控制台，补齐动作、间隔、朝向、移动、姿态、物品与实体设置。

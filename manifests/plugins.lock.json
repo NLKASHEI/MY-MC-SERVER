@@ -37,9 +37,9 @@
   },
   {
     "name": "Skript",
-    "version": "2.16.2",
-    "url": "https://github.com/SkriptLang/Skript/releases/download/2.16.2/Skript-2.16.2.jar",
-    "sha256": "14cf743ee2c7cdd014bc63993c9092965edec3bdecff93ae47626fdef5d23b10"
+    "version": "2.17.2",
+    "url": "https://github.com/SkriptLang/Skript/releases/download/2.17.2/Skript-2.17.2.jar",
+    "sha256": "046d28f809b1d8834dad34ea91d727e4b25e8a2b587cbb9c80bd98482659866a"
   },
   {
     "name": "luckperms",
@@ -67,21 +67,21 @@
   },
   {
     "name": "chunky",
-    "version": "1.5.3",
-    "url": "https://cdn.modrinth.com/data/fALzjamp/versions/MdY6JATr/Chunky-Bukkit-1.5.3.jar",
-    "sha256": "530d2c7430a96a39957391b7088be144daa3108f7665896d1c23aa8dd4af32f3"
+    "version": "1.5.66",
+    "url": "https://cdn.modrinth.com/data/fALzjamp/versions/RBuKjN4k/Chunky-Paper-1.5.66.jar",
+    "sha256": "a2c7877eaacf52605f5d2b08000656fbc43f7bec1eaf6ef9e71b6b9103a9c14f"
   },
   {
     "name": "multiverse-core",
-    "version": "5.8.1",
-    "url": "https://cdn.modrinth.com/data/3wmN97b8/versions/YZ2Ji4IS/multiverse-core-5.8.1.jar",
-    "sha256": "bc3f34e2d747fdf024f44868747bb016b08fa11d98ccb4ffcac958f083151a83"
+    "version": "5.8.2",
+    "url": "https://cdn.modrinth.com/data/3wmN97b8/versions/de7TbcZG/multiverse-core-5.8.2.jar",
+    "sha256": "792252b6bbcf17c94ab8385e595281c830d7a40c946aea1832d8a010702bb630"
   },
   {
     "name": "gsit",
-    "version": "3.7.0",
-    "url": "https://cdn.modrinth.com/data/GOHbQGyX/versions/gnY5Flgo/GSit-3.7.0.jar",
-    "sha256": "143d38509f49c40b214887ad3c682c8db7fdd81c610787d0186d65f51256f4d2"
+    "version": "3.8.0",
+    "url": "https://cdn.modrinth.com/data/GOHbQGyX/versions/ybfOKLzp/GSit-3.8.0.jar",
+    "sha256": "ac6c759cf9601769e471579f9f6515e558d259e85d0068f22f99164f4ddae00f"
   },
   {
     "name": "geyser",
@@ -97,26 +97,21 @@
   },
   {
     "name": "EconomyShopGUI",
-    "version": "7.3.2",
-    "url": "https://gpplugins.com/plugin/track-download",
-    "method": "POST",
-    "body": {
-      "version_id": "1247",
-      "plugin_id": "1"
-    },
-    "sha256": "dca1d3fa5774edfa346ddb060a278d93b3b7654cc90fe14444eda548440e72e3"
+    "version": "7.3.4",
+    "url": "https://edge.forgecdn.net/files/9364/385/EconomyShopGUI-7.3.4.jar",
+    "sha256": "26c26a2523f4d504b29ee2ada9f37639983938e17ca54bc61837d751d2ed1c3e"
   },
   {
     "name": "ViaVersion",
-    "version": "5.12.1",
-    "url": "https://github.com/ViaVersion/ViaVersion/releases/download/5.12.1/ViaVersion-5.12.1.jar",
-    "sha256": "b8033807e7182c35003a45962352dd642c1e91880ca281da3a43cb6f481a95a2"
+    "version": "5.12.3",
+    "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/MBRBVfoZ/ViaVersion-5.12.3.jar",
+    "sha256": "8dec6b62c7ec4f355e59175fc8eaeb825719ae8d308723617097dcaab7073531"
   },
   {
     "name": "ViaBackwards",
-    "version": "5.12.1",
-    "url": "https://github.com/ViaVersion/ViaBackwards/releases/download/5.12.1/ViaBackwards-5.12.1.jar",
-    "sha256": "29d94d3a26c85c8a327574b2322db4078992ae457f0173325431a12aac384911"
+    "version": "5.12.3",
+    "url": "https://github.com/ViaVersion/ViaBackwards/releases/download/5.12.3/ViaBackwards-5.12.3.jar",
+    "sha256": "181f3aadbd172ddc1819e2114d0c2aeccc640f2f1adf6d92144bfbedf1a96e83"
   },
   {
     "name": "SkinsRestorer",
@@ -133,9 +128,9 @@
   },
   {
     "name": "WorldEdit",
-    "version": "7.4.5",
-    "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/F5ea2ov3/worldedit-bukkit-7.4.5.jar",
-    "sha256": "e5696a6d064b9969437a8888be91b0941148a28e0c3736de1554a00254a5d142",
+    "version": "7.4.6",
+    "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/YFnqiUlL/worldedit-bukkit-7.4.6.jar",
+    "sha256": "e0ce67d870ad1fef8a40dd9d7926360caf3bb44722438545d6b20b55f82a0c91",
     "modrinth": "worldedit"
   },
   {
@@ -165,15 +160,15 @@
   },
   {
     "name": "QuickShop-Hikari",
-    "version": "6.3.0.3",
-    "url": "https://cdn.modrinth.com/data/ijC5dDkD/versions/OxlW1jL5/QuickShop-Hikari-6.3.0.3.jar",
-    "sha256": "eb65b63d803b2c61be6827f803572ba71f56bbad9f1cd5959b9b746df0669c3a"
+    "version": "6.3.0.4",
+    "url": "https://cdn.modrinth.com/data/ijC5dDkD/versions/5QTdwNxF/QuickShop-Hikari-6.3.0.4.jar",
+    "sha256": "ce1e36d4bd6081b1258a9943ed28416b3e26c3bf0bbca6ec69cf0a397e320b5d"
   },
   {
     "name": "Backuper",
-    "version": "4.1.2",
-    "url": "https://cdn.modrinth.com/data/7cMAqMND/versions/PQ6Njsb2/Backuper-4.1.2.jar",
-    "sha256": "796ca5ddb7802235f040f7dd81943329ca55b240e8e07728e557dc04f9032081"
+    "version": "4.1.3",
+    "url": "https://cdn.modrinth.com/data/7cMAqMND/versions/RSvi3jve/Backuper-4.1.3.jar",
+    "sha256": "2f71fa9a8557cc3b5deb26cbfa95cc57969b29f1d796e826313a7dfa7502425f"
   },
   {
     "name": "DHSupport",
@@ -183,9 +178,9 @@
   },
   {
     "name": "MiaoServer",
-    "version": "0.9.27",
-    "url": "https://github.com/NLKASHEI/MY-MC-SERVER/releases/download/v0.9.27/MiaoServer-0.9.27.jar",
-    "sha256": "38368f3b1e1e42205ce704cf85910d914ba4f4c9edd2385534670ddfa724c649"
+    "version": "0.9.28",
+    "url": "https://github.com/NLKASHEI/MY-MC-SERVER/releases/download/v0.9.28/MiaoServer-0.9.28.jar",
+    "sha256": "38a77851b5283c6b7c9ad0c319f85c557cf86f2c38010690c608223e7445ec78"
   },
   {
     "name": "PacketEvents",
