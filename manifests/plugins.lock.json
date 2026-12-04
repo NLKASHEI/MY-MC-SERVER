@@ -178,9 +178,9 @@
   },
   {
     "name": "MiaoServer",
-    "version": "0.9.28",
-    "url": "https://github.com/NLKASHEI/MY-MC-SERVER/releases/download/v0.9.28/MiaoServer-0.9.28.jar",
-    "sha256": "38a77851b5283c6b7c9ad0c319f85c557cf86f2c38010690c608223e7445ec78"
+    "version": "0.9.29",
+    "url": "https://github.com/NLKASHEI/MY-MC-SERVER/releases/download/v0.9.29/MiaoServer-0.9.29.jar",
+    "sha256": "97e8bc84407d166ab3d5c544c88bd1047a824131af3f79bd7a7f9d4598f63534"
   },
   {
     "name": "PacketEvents",

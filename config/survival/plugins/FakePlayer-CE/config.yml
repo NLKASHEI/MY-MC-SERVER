@@ -19,14 +19,12 @@ kick-on-dead: true
 prevent-kicking: NEVER
 forced-execution: false
 kale-tps: 0
-pre-spawn-commands:
-- survivalbotprepare %u %c
+pre-spawn-commands: []
 post-spawn-commands:
 - ''
 - ''
 after-spawn-commands:
 - lp user %u permission set survival.dummy true
-- survivalbotrestore %p
 self-commands:
 - ''
 - ''

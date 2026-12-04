@@ -18,6 +18,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.api.spi.*;
+import com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent;
 
 /** Owned bot controls. No console escalation, teleports or player identity changes. */
 final class DummyControls implements Listener {
@@ -59,7 +60,7 @@ final class DummyControls implements Listener {
         if(manager().getSize()>=20){say(p,"全服已有20个假人，请稍后再试。");return;}
         creating.add(p.getUniqueId());p.closeInventory();
         try{manager().spawnAsync(p,null,p.getLocation().clone(),-1).whenComplete((bot,error)->Bukkit.getScheduler().runTask(plugin,()->{
-            if(error==null&&bot!=null){manager().setSelection(p,bot);settle(bot);}
+            if(error==null&&bot!=null)manager().setSelection(p,bot);
             if(p.isOnline())say(p,error==null?"假人已创建，可从“我的假人”分别管理。":"创建失败，可能达到全服上限；请查看控制台具体原因。");
             if(error!=null)plugin.getLogger().log(java.util.logging.Level.WARNING,"假人创建失败",error);
             Bukkit.getScheduler().runTaskLater(plugin,()->creating.remove(p.getUniqueId()),80);
@@ -149,9 +150,47 @@ final class DummyControls implements Listener {
     @EventHandler(priority=EventPriority.LOWEST) public void input(io.papermc.paper.event.player.AsyncChatEvent e){Input in=inputs.remove(e.getPlayer().getUniqueId());if(in==null)return;e.setCancelled(true);String text=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(e.message()).trim();later(e.getPlayer(),()->{if(text.equals("取消")){detail(e.getPlayer(),in.bot());return;}try{int n=Integer.parseInt(text);if(n<1||n>1200||System.currentTimeMillis()>in.expires())throw new IllegalArgumentException();run(e.getPlayer(),in.bot(),in.action()+" interval "+n);detail(e.getPlayer(),in.bot());}catch(IllegalArgumentException ex){say(e.getPlayer(),"请输入1–1200的整数；超时后请重新打开设置。");}});}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void manual(PlayerCommandPreprocessEvent e){if(!Bukkit.getPluginManager().isPluginEnabled("FakePlayer-CE"))return;String[] a=e.getMessage().substring(1).split(" +");String root=a[0].toLowerCase(Locale.ROOT);if(root.contains(":"))root=root.substring(root.indexOf(':')+1);if(!Set.of("fp","fakeplayer").contains(root)||a.length<2||!Set.of("attack","stop","kick").contains(a[1]))return;boolean explicit=false;for(Player b:owned(e.getPlayer()))if(a[a.length-1].equalsIgnoreCase(b.getName())){automatic.remove(b.getUniqueId());explicit=true;}if(!explicit){Player selected=manager().getSelection(e.getPlayer());if(selected!=null)automatic.remove(selected.getUniqueId());}}
     @EventHandler public void quit(PlayerQuitEvent e){inputs.remove(e.getPlayer().getUniqueId());automatic.remove(e.getPlayer().getUniqueId());automatic.values().removeIf(e.getPlayer().getUniqueId()::equals);}
-    void settle(Player b){for(long delay:new long[]{80,160})Bukkit.getScheduler().runTaskLater(plugin,()->{if(b.isOnline())refresh(b);},delay);}
-    @EventHandler(priority=EventPriority.MONITOR) public void join(PlayerJoinEvent e){Bukkit.getScheduler().runTaskLater(plugin,()->{if(e.getPlayer().hasMetadata("fakeplayer:spawned_at"))settle(e.getPlayer());},1);}
-    @EventHandler(priority=EventPriority.MONITOR) public void world(PlayerChangedWorldEvent e){if(e.getPlayer().hasMetadata("fakeplayer:spawned_at"))settle(e.getPlayer());}
+    @EventHandler(priority=EventPriority.LOWEST)
+    public void join(PlayerJoinEvent event) {
+        if (isDummy(event.getPlayer())) event.getPlayer().setAffectsSpawning(false);
+    }
+
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void world(PlayerChangedWorldEvent event) {
+        if (isDummy(event.getPlayer())) event.getPlayer().setAffectsSpawning(false);
+    }
+
+    @EventHandler(priority=EventPriority.HIGHEST, ignoreCancelled=true)
+    public void naturalSpawning(PlayerNaturallySpawnCreaturesEvent event) {
+        if (isDummy(event.getPlayer())) event.setCancelled(true);
+    }
+
+    private boolean isDummy(Player player) {
+        var provider = Bukkit.getPluginManager().getPlugin("FakePlayer-CE");
+        return provider != null && player.getMetadata("fakeplayer:spawned_at").stream()
+                .anyMatch(value -> value.getOwningPlugin() == provider);
+    }
+
+    static void migrateSpawnHooks(MiaoServer plugin) {
+        File file = new File(plugin.getDataFolder().getParentFile(), "FakePlayer-CE/config.yml");
+        if (!file.isFile()) return;
+        try {
+            YamlConfiguration config = new YamlConfiguration();
+            config.load(file);
+            boolean changed = false;
+            for (var entry : Map.of("pre-spawn-commands", "survivalbotprepare %u %c",
+                    "after-spawn-commands", "survivalbotrestore %p").entrySet()) {
+                List<String> commands = new ArrayList<>(config.getStringList(entry.getKey()));
+                if (commands.removeIf(command -> command.trim().equalsIgnoreCase(entry.getValue()))) {
+                    config.set(entry.getKey(), commands);
+                    changed = true;
+                }
+            }
+            if (changed) write(config, file);
+        } catch (Exception error) {
+            throw new IllegalStateException("Cannot remove legacy fake-player teleport hooks", error);
+        }
+    }
     void refresh(Player b){
         if(!b.isOnline()||!b.hasMetadata("fakeplayer:spawned_at"))return;
         for(Player viewer:Bukkit.getOnlinePlayers())if(!viewer.hasMetadata("fakeplayer:spawned_at")&&viewer.getWorld().equals(b.getWorld())&&viewer.getLocation().distanceSquared(b.getLocation())<=128*128&&viewer.canSee(b)){

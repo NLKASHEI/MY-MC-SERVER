@@ -2,32 +2,6 @@
 options:
     prefix: &6南可熙提醒您：&r
 
-# 创建前记录召唤者位置，避免出生点插件先把实体挪走而记录错误位置。
-command /survivalbotprepare <text> <text>:
-    executable by: console
-    trigger:
-        if arg-2 is "CONSOLE":
-            set {survival.bot-location::%arg-1%} to spawn location of world "world"
-        else:
-            set {_owner} to arg-2 parsed as player
-            if {_owner} is set:
-                set {survival.bot-location::%arg-1%} to location of {_owner}
-
-# 登录/首次出生插件处理完成再恢复机器旁的位置。
-# 只允许控制台调用，必须具有插件真实实体元数据，不能按名字判断。
-command /survivalbotrestore <player>:
-    executable by: console
-    trigger:
-        if metadata value "fakeplayer:spawned_at" of arg-1 is not set:
-            stop
-        set {_bot} to arg-1
-        set {_location} to {survival.bot-location::%uuid of {_bot}%}
-        if {_location} is not set:
-            stop
-        wait 3 seconds
-        if {_bot} is online:
-            teleport {_bot} to {_location}
-
 command /guide [<text>]:
     permission: survival.guide
     executable by: players

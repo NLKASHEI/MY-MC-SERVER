@@ -22,7 +22,8 @@ fake = read('plugins/FakePlayer-CE/config.yml')
 assert fake['player-limit'] == 5 and fake['server-limit'] == 20
 assert not fake['http-admin']['enabled'] and not fake['restore-on-start']
 assert fake['follow-quiting-force'] and fake['after-spawn-commands']
-assert 'survivalbotrestore %p' in fake['after-spawn-commands']
+assert 'survivalbotrestore %p' not in fake['after-spawn-commands']
+assert 'survivalbotprepare %u %c' not in fake['pre-spawn-commands']
 dummy = read('permissions.yml')['survival.dummy']
 assert not dummy['default'] and not dummy['children']['survival.reward']
 assert not dummy['children']['auraskills.skill.mining']

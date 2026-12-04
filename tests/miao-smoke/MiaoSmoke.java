@@ -63,7 +63,7 @@ public class MiaoSmoke extends JavaPlugin {
   java.util.function.IntConsumer[] create={null};create[0]=n->{try{
    if(n==5){Bukkit.getScheduler().runTaskLater(this,()->{try{
     List<Player> bots=manager.getAll(owner);ok(bots.size()==5,"five actual fake players registered for one owner");ok(bots.stream().map(Player::getUniqueId).distinct().count()==5&&bots.stream().map(Player::getEntityId).distinct().count()==5&&bots.stream().map(Player::getName).distinct().count()==5,"names, UUIDs and entity IDs are unique");
-    for(Player b:bots)ok(b.isOnline()&&b.isValid()&&!b.isInvisible(),"spawned bot flags: "+b.getName()+" online="+b.isOnline()+" valid="+b.isValid()+" invisible="+b.isInvisible()+" location="+b.getLocation());
+    for(Player b:bots)ok(b.isOnline()&&b.isValid()&&!b.isInvisible()&&!b.getAffectsSpawning()&&b.getWorld().equals(world),"spawned bot flags: "+b.getName()+" online="+b.isOnline()+" valid="+b.isValid()+" invisible="+b.isInvisible()+" location="+b.getLocation());
     boolean rejected=false;try{manager.spawnAsync(owner,null,owner.getLocation(),-1);}catch(RuntimeException expected){rejected=true;}ok(rejected&&manager.getAll(owner).size()==5,"sixth bot rejected before entity creation");
     Player stranger=actor(UUID.randomUUID(),"BotIntruderFixture",world,world.getSpawnLocation(),false);Player intruder=(Player)Proxy.newProxyInstance(getClass().getClassLoader(),new Class[]{Player.class},(o,m,a)->m.getName().equals("isOnline")?true:m.invoke(stranger,a));
     UUID first=bots.get(0).getUniqueId();ok(target.invoke(control,intruder,first)==null,"another player cannot manage someone else's bot");
@@ -76,8 +76,32 @@ public class MiaoSmoke extends JavaPlugin {
     Method tickBot=type.getDeclaredMethod("tickBot",UUID.class,Player.class);tickBot.setAccessible(true);actions.setAction(bots.get(0),io.github.hello09x.fakeplayer.api.spi.ActionType.ATTACK,io.github.hello09x.fakeplayer.api.spi.ActionSetting.stop());ok(bots.get(0).getAttackCooldown()>=1f,"real bot starts fully charged");tickBot.invoke(control,first,owner);ok(actions.getActiveActions(bots.get(0)).contains(io.github.hello09x.fakeplayer.api.spi.ActionType.ATTACK),"charged weapon schedules one attack");
     Object handle=bots.get(0).getClass().getMethod("getHandle").invoke(bots.get(0));handle.getClass().getMethod("resetAttackStrengthTicker").invoke(handle);actions.setAction(bots.get(0),io.github.hello09x.fakeplayer.api.spi.ActionType.ATTACK,io.github.hello09x.fakeplayer.api.spi.ActionSetting.stop());ok(bots.get(0).getAttackCooldown()<1f,"real cooldown reset for uncharged check");tickBot.invoke(control,first,owner);ok(!actions.getActiveActions(bots.get(0)).contains(io.github.hello09x.fakeplayer.api.spi.ActionType.ATTACK),"uncharged weapon does not schedule attack");
     ok(plugin.getConfig().getString("online-map.url").equals("http://s9-4.yxsjmc.cn:14514/"),"runtime map URL migrated to permanent domain");
-    getLogger().info("BOTS_SMOKE_PASS: five real entities; unique identity; post-login visibility flags; sixth denied; ownership isolation; complete control pages; explicit per-bot commands and separate action states. Real client rendering still requires client acceptance.");
-   }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);}finally{cleanup.run();}},180);return;}
+    var sampleEvent=new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(bots.get(0),(byte)8);
+    Bukkit.getPluginManager().callEvent(sampleEvent);
+    ok(sampleEvent.isCancelled(),"Paper's natural spawning event excludes fake players");
+    var realEvent=new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(owner,(byte)8);
+    Bukkit.getPluginManager().callEvent(realEvent);
+    ok(!realEvent.isCancelled(),"natural spawning event stays enabled for real players");
+    Player removed=bots.get(0);
+    ok(manager.remove(removed.getName(),"smoke recall"),"recall initiated");
+    ok(!removed.isOnline()&&!removed.isValid()&&Bukkit.getPlayer(first)==null
+       &&world.getPlayers().stream().noneMatch(b->b.getUniqueId().equals(first))
+       &&manager.getAll(owner).size()==4,"recalled bot removed from server, world and quota");
+    int oldEntity=removed.getEntityId();
+    manager.spawnAsync(owner,null,owner.getLocation().clone(),-1).whenComplete((replacement,err)->
+      Bukkit.getScheduler().runTaskLater(this,()->{
+       try {
+        if(err!=null)throw new IllegalStateException("replacement failed",err);
+        ok(replacement!=null&&replacement.isOnline()&&!replacement.getAffectsSpawning()
+           &&replacement.getUniqueId().equals(first)&&replacement.getEntityId()!=oldEntity,
+           "resummon retains profile but creates a fresh entity excluded from natural spawning");
+        long matches=Bukkit.getWorlds().stream().flatMap(w->w.getPlayers().stream())
+                .filter(b->b.getUniqueId().equals(first)).count();
+        ok(matches==1&&manager.getAll(owner).size()==5,"replacement exists in exactly one world and quota slot");
+        getLogger().info("BOTS_SMOKE_PASS: natural-spawn exclusion, removal from server/world/quota, and unique resummon");
+       }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);}finally{cleanup.run();}
+      },60));
+   }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);cleanup.run();}},180);return;}
    manager.spawnAsync(owner,null,owner.getLocation().clone().add(n,0,0),-1).whenComplete((bot,error)->Bukkit.getScheduler().runTask(this,()->{if(error!=null){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",error);cleanup.run();}else create[0].accept(n+1);}));
   }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);cleanup.run();}};create[0].accept(0);
  }
@@ -147,7 +171,7 @@ public class MiaoSmoke extends JavaPlugin {
    var catalog=(Map<?,?>)get(titles,"catalog");ok(catalog.size()>=70,"rich milestone catalog installed");
    Method command=type.getDeclaredMethod("command",Player.class,String[].class);command.setAccessible(true);command.invoke(titles,player,(Object)new String[]{"all"});ok(top[0]!=null&&top[0].getSize()==54,"Java title collection panel opens");
    Method customInput=type.getDeclaredMethod("customInput",Player.class);customInput.setAccessible(true);customInput.invoke(titles,player);var cancel=net.kyori.adventure.text.Component.text("取消");var inputEvent=new io.papermc.paper.event.player.AsyncChatEvent(false,player,new HashSet<>(),io.papermc.paper.chat.ChatRenderer.defaultRenderer(),cancel,cancel,net.kyori.adventure.chat.SignedMessage.system("cancel",null));customText.invoke(titles,inputEvent);ok(inputEvent.isCancelled(),"custom text input and cancellation never broadcast");
-   Method news=get(ui,"releaseNews").getClass().getDeclaredMethod("show",Player.class);news.setAccessible(true);news.invoke(get(ui,"releaseNews"),player);ok(messages.stream().anyMatch(s->s.contains(plugin.getPluginMeta().getVersion()))&&messages.stream().anyMatch(s->s.contains("潜影盒")),"current version news announces current release features");
+   Method news=get(ui,"releaseNews").getClass().getDeclaredMethod("show",Player.class);news.setAccessible(true);news.invoke(get(ui,"releaseNews"),player);ok(messages.stream().anyMatch(s->s.contains(plugin.getPluginMeta().getVersion()))&&messages.stream().anyMatch(s->s.contains("假人")),"current version news announces current release features");
    // Unknown Vault outcomes remain blocked until an operator explicitly resolves the recorded intent.
    data.set(base+".purchase.title","sunset");data.set(base+".purchase.price",5000);count=withdrawals[0];ok(!(boolean)purchase.invoke(titles,player,"sunset")&&withdrawals[0]==count,"pending intent blocks another debit");
    Method admin=type.getDeclaredMethod("admin",org.bukkit.command.CommandSender.class,String[].class);admin.setAccessible(true);admin.invoke(titles,Bukkit.getConsoleSender(),(Object)new String[]{"resolve",id.toString(),"cancel"});ok(!data.contains(base+".purchase")&&withdrawals[0]==count,"operator review clears intent without another money operation");
