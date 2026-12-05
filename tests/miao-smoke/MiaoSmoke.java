@@ -83,12 +83,19 @@ public class MiaoSmoke extends JavaPlugin {
     Bukkit.getPluginManager().callEvent(realEvent);
     ok(!realEvent.isCancelled(),"natural spawning event stays enabled for real players");
     Player removed=bots.get(0);
-    ok(manager.remove(removed.getName(),"smoke recall"),"recall initiated");
+    Location original=removed.getLocation().clone();
+    Bukkit.dispatchCommand(Bukkit.getConsoleSender(),"fp attack interval 13 "+removed.getName());
+    ok(actions.getActiveActions(removed).contains(io.github.hello09x.fakeplayer.api.spi.ActionType.ATTACK),
+            "periodic attack active before death at A");
+    removed.setHealth(0);
     ok(!removed.isOnline()&&!removed.isValid()&&Bukkit.getPlayer(first)==null
        &&world.getPlayers().stream().noneMatch(b->b.getUniqueId().equals(first))
-       &&manager.getAll(owner).size()==4,"recalled bot removed from server, world and quota");
+       &&manager.getAll(owner).size()==4,"dead bot removed from server, world and quota");
+    ok(actions.getActiveActions(removed).isEmpty(),"periodic action removed at death");
+    Location destination=original.clone().add(48,0,0);
+    destination.setY(world.getHighestBlockYAt(destination)+2);
     int oldEntity=removed.getEntityId();
-    manager.spawnAsync(owner,null,owner.getLocation().clone(),-1).whenComplete((replacement,err)->
+    manager.spawnAsync(owner,null,destination,-1).whenComplete((replacement,err)->
       Bukkit.getScheduler().runTaskLater(this,()->{
        try {
         if(err!=null)throw new IllegalStateException("replacement failed",err);
@@ -98,7 +105,13 @@ public class MiaoSmoke extends JavaPlugin {
         long matches=Bukkit.getWorlds().stream().flatMap(w->w.getPlayers().stream())
                 .filter(b->b.getUniqueId().equals(first)).count();
         ok(matches==1&&manager.getAll(owner).size()==5,"replacement exists in exactly one world and quota slot");
-        getLogger().info("BOTS_SMOKE_PASS: natural-spawn exclusion, removal from server/world/quota, and unique resummon");
+        ok(replacement.getWorld().equals(world)
+           &&Math.abs(replacement.getLocation().getX()-destination.getX())<2
+           &&Math.abs(replacement.getLocation().getZ()-destination.getZ())<2,
+           "replacement spawns at B: expected "+destination+" got "+replacement.getLocation());
+        ok(actions.getActiveActions(replacement).isEmpty()&&actions.getActiveActions(removed).isEmpty(),
+           "neither old nor new entity inherits the periodic attack");
+        getLogger().info("BOTS_SMOKE_PASS: periodic attack cleared on death at A, one idle replacement at B");
        }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);}finally{cleanup.run();}
       },60));
    }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);cleanup.run();}},180);return;}

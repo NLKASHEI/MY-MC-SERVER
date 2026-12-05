@@ -149,10 +149,38 @@ final class DummyControls implements Listener {
     @EventHandler public void drag(InventoryDragEvent e){if(e.getInventory().getHolder() instanceof Panel)e.setCancelled(true);}
     @EventHandler(priority=EventPriority.LOWEST) public void input(io.papermc.paper.event.player.AsyncChatEvent e){Input in=inputs.remove(e.getPlayer().getUniqueId());if(in==null)return;e.setCancelled(true);String text=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(e.message()).trim();later(e.getPlayer(),()->{if(text.equals("取消")){detail(e.getPlayer(),in.bot());return;}try{int n=Integer.parseInt(text);if(n<1||n>1200||System.currentTimeMillis()>in.expires())throw new IllegalArgumentException();run(e.getPlayer(),in.bot(),in.action()+" interval "+n);detail(e.getPlayer(),in.bot());}catch(IllegalArgumentException ex){say(e.getPlayer(),"请输入1–1200的整数；超时后请重新打开设置。");}});}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void manual(PlayerCommandPreprocessEvent e){if(!Bukkit.getPluginManager().isPluginEnabled("FakePlayer-CE"))return;String[] a=e.getMessage().substring(1).split(" +");String root=a[0].toLowerCase(Locale.ROOT);if(root.contains(":"))root=root.substring(root.indexOf(':')+1);if(!Set.of("fp","fakeplayer").contains(root)||a.length<2||!Set.of("attack","stop","kick").contains(a[1]))return;boolean explicit=false;for(Player b:owned(e.getPlayer()))if(a[a.length-1].equalsIgnoreCase(b.getName())){automatic.remove(b.getUniqueId());explicit=true;}if(!explicit){Player selected=manager().getSelection(e.getPlayer());if(selected!=null)automatic.remove(selected.getUniqueId());}}
-    @EventHandler public void quit(PlayerQuitEvent e){inputs.remove(e.getPlayer().getUniqueId());automatic.remove(e.getPlayer().getUniqueId());automatic.values().removeIf(e.getPlayer().getUniqueId()::equals);}
+    @EventHandler(priority=EventPriority.LOWEST)
+    public void quit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        UUID id = player.getUniqueId();
+        inputs.remove(id);
+        automatic.remove(id);
+        automatic.values().removeIf(id::equals);
+        if (isDummy(player)) {
+            Player current = Bukkit.getPlayer(id);
+            if (current != null && current != player) return;
+            actions().stop(player);
+            // Death can happen inside an action tick. Drain stopped entries after it returns.
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (Bukkit.getPlayer(id) == null && !player.isValid()) actions().tick(player);
+            });
+        }
+    }
+
     @EventHandler(priority=EventPriority.LOWEST)
     public void join(PlayerJoinEvent event) {
-        if (isDummy(event.getPlayer())) event.getPlayer().setAffectsSpawning(false);
+        Player player = event.getPlayer();
+        if (!isDummy(player)) return;
+        player.setAffectsSpawning(false);
+        automatic.remove(player.getUniqueId());
+        clearPluginActions(player);
+    }
+
+    private void clearPluginActions(Player player) {
+        // FakePlayer-CE keys actions by profile UUID, but each ticker holds a specific entity.
+        ActionManager actionManager = actions();
+        actionManager.stop(player);
+        actionManager.tick(player);
     }
 
     @EventHandler(priority=EventPriority.MONITOR)
