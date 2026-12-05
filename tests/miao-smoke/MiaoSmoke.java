@@ -49,6 +49,7 @@ public class MiaoSmoke extends JavaPlugin {
   } catch(Throwable e) {getLogger().log(java.util.logging.Level.SEVERE,"BOX_SALES_SMOKE_FAIL",e);}
  }
 
+ @SuppressWarnings("unchecked")
  void botsCheck(MiaoServer plugin)throws Exception {
   var manager=io.github.hello09x.fakeplayer.core.Main.getInjector().getInstance(io.github.hello09x.fakeplayer.core.manager.FakeplayerManager.class);
   World world=Bukkit.getWorld("world");String name="BotMenuFixture";UUID id=UUID.randomUUID();List<String> commands=new ArrayList<>();org.bukkit.inventory.Inventory[] top={null};Map<String,org.bukkit.metadata.MetadataValue> metadata=new HashMap<>();
@@ -92,31 +93,84 @@ public class MiaoSmoke extends JavaPlugin {
        &&world.getPlayers().stream().noneMatch(b->b.getUniqueId().equals(first))
        &&manager.getAll(owner).size()==4,"dead bot removed from server, world and quota");
     ok(actions.getActiveActions(removed).isEmpty(),"periodic action removed at death");
-    Location destination=original.clone().add(48,0,0);
-    destination.setY(world.getHighestBlockYAt(destination)+2);
+    World end=Bukkit.getWorld(NamespacedKey.minecraft("the_end"));
+    ok(end!=null,"survival end loaded");
+    Location destination=new Location(end,0.5,end.getHighestBlockYAt(0,0)+1,0.5);
     int oldEntity=removed.getEntityId();
-    manager.spawnAsync(owner,null,destination,-1).whenComplete((replacement,err)->
+    Method summon=type.getDeclaredMethod("summon",Player.class,Location.class);summon.setAccessible(true);
+    var blockedFirstEndTeleport=new java.util.concurrent.atomic.AtomicBoolean();
+    var initialTeleportBlocker=new org.bukkit.event.Listener(){
+     @org.bukkit.event.EventHandler(priority=org.bukkit.event.EventPriority.LOWEST)
+     public void skipFirstTeleport(org.bukkit.event.player.PlayerTeleportEvent event) {
+      if(event.getPlayer().getUniqueId().equals(first)&&event.getTo().getWorld().equals(end)
+         &&blockedFirstEndTeleport.compareAndSet(false,true))event.setCancelled(true);
+     }
+    };
+    Bukkit.getPluginManager().registerEvents(initialTeleportBlocker,this);
+    var placed=(java.util.concurrent.CompletableFuture<Player>)summon.invoke(control,owner,destination);
+    placed.whenComplete((replacement,err)->
       Bukkit.getScheduler().runTaskLater(this,()->{
        try {
+        org.bukkit.event.HandlerList.unregisterAll(initialTeleportBlocker);
         if(err!=null)throw new IllegalStateException("replacement failed",err);
+        ok(blockedFirstEndTeleport.get(),"simulated dropping the plugin's first End teleport");
         ok(replacement!=null&&replacement.isOnline()&&!replacement.getAffectsSpawning()
            &&replacement.getUniqueId().equals(first)&&replacement.getEntityId()!=oldEntity,
            "resummon retains profile but creates a fresh entity excluded from natural spawning");
         long matches=Bukkit.getWorlds().stream().flatMap(w->w.getPlayers().stream())
                 .filter(b->b.getUniqueId().equals(first)).count();
         ok(matches==1&&manager.getAll(owner).size()==5,"replacement exists in exactly one world and quota slot");
-        ok(replacement.getWorld().equals(world)
+        ok(replacement.getWorld().equals(end)
            &&Math.abs(replacement.getLocation().getX()-destination.getX())<2
            &&Math.abs(replacement.getLocation().getZ()-destination.getZ())<2,
            "replacement spawns at B: expected "+destination+" got "+replacement.getLocation());
         ok(actions.getActiveActions(replacement).isEmpty()&&actions.getActiveActions(removed).isEmpty(),
            "neither old nor new entity inherits the periodic attack");
-        getLogger().info("BOTS_SMOKE_PASS: periodic attack cleared on death at A, one idle replacement at B");
-       }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);}finally{cleanup.run();}
-      },60));
+        Object replacementHandle=replacement.getClass().getMethod("getHandle").invoke(replacement);
+        Object connection=replacementHandle.getClass().getField("connection").get(replacementHandle);
+        ok((boolean)connection.getClass().getMethod("hasClientLoaded").invoke(connection)
+           &&!(boolean)replacementHandle.getClass().getMethod("isChangingDimension").invoke(replacementHandle),
+           "End replacement has acknowledged its world load");
+        var attacker=end.spawn(replacement.getLocation().add(0,0,1),org.bukkit.entity.Zombie.class,zombie->{zombie.setAI(false);zombie.setSilent(true);});
+        try {
+         double health=replacement.getHealth();
+         replacement.damage(2,attacker);
+         ok(replacement.getHealth()<health,"first hit by an actual entity reduces health after End spawn");
+        } finally {attacker.remove();}
+        World nether=Bukkit.getWorld(NamespacedKey.minecraft("the_nether"));
+        ok(nether!=null,"survival Nether loaded");
+        Location netherLocation=new Location(nether,0.5,nether.getHighestBlockYAt(0,0)+1,0.5);
+        remainingBotDimensions(owner,replacement,summon,control,List.of(netherLocation,original),cleanup);
+       }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);cleanup.run();}
+      },1));
    }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);cleanup.run();}},180);return;}
    manager.spawnAsync(owner,null,owner.getLocation().clone().add(n,0,0),-1).whenComplete((bot,error)->Bukkit.getScheduler().runTask(this,()->{if(error!=null){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",error);cleanup.run();}else create[0].accept(n+1);}));
   }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);cleanup.run();}};create[0].accept(0);
+ }
+ @SuppressWarnings("unchecked")
+ void remainingBotDimensions(Player owner,Player previous,Method summon,Object control,List<Location> destinations,
+                             Runnable cleanup)throws Exception{
+  if(destinations.isEmpty()){
+   getLogger().info("BOTS_SMOKE_PASS: recovered End placement, first damage accepted, then Nether and Overworld");
+   cleanup.run();return;
+  }
+  var manager=io.github.hello09x.fakeplayer.core.Main.getInjector().getInstance(io.github.hello09x.fakeplayer.core.manager.FakeplayerManager.class);
+  UUID id=previous.getUniqueId();
+  ok(manager.remove(previous.getName(),"dimension smoke"),"previous dimension bot removed");
+  Location target=destinations.getFirst();
+  var result=(java.util.concurrent.CompletableFuture<Player>)summon.invoke(control,owner,target);
+  result.whenComplete((bot,error)->Bukkit.getScheduler().runTask(this,()->{
+   try{
+    if(error!=null)throw new IllegalStateException("placement failed at "+target,error);
+    ok(bot.getUniqueId().equals(id)&&bot.getWorld().equals(target.getWorld())
+       &&Math.abs(bot.getLocation().getX()-target.getX())<1
+       &&Math.abs(bot.getLocation().getZ()-target.getZ())<1,"expected position at "+target);
+    ok(!previous.isValid()&&Bukkit.getPlayer(id)==bot&&previous.getEntityId()!=bot.getEntityId()
+       &&Bukkit.getWorlds().stream().flatMap(w->w.getPlayers().stream())
+            .filter(p->p.getUniqueId().equals(id)).count()==1,"one live entity after reusing profile");
+    remainingBotDimensions(owner,bot,summon,control,destinations.subList(1,destinations.size()),cleanup);
+   }catch(Throwable e){getLogger().log(java.util.logging.Level.SEVERE,"BOTS_SMOKE_FAIL",e);cleanup.run();}
+  }));
  }
  void spawnOperatorCheck(MiaoServer plugin)throws Exception{
   Class<?> type=Class.forName("cn.nankexi.SpawnGuard",true,plugin.getClass().getClassLoader());var ctor=type.getDeclaredConstructor(MiaoServer.class);ctor.setAccessible(true);Object guard=ctor.newInstance(plugin);

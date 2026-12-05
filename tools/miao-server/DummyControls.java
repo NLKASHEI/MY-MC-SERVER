@@ -20,7 +20,7 @@ import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.api.spi.*;
 import com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent;
 
-/** Owned bot controls. No console escalation, teleports or player identity changes. */
+/** Owned bot controls and spawn lifecycle. */
 final class DummyControls implements Listener {
     static final int LIMIT=5;
     final MiaoServer plugin; final MiaoInterface ui;
@@ -55,16 +55,65 @@ final class DummyControls implements Listener {
     String location(Player b){return b.getWorld().getName()+" "+b.getLocation().getBlockX()+", "+b.getLocation().getBlockY()+", "+b.getLocation().getBlockZ();}
     void spawn(Player p){
         if(!ready(p)||!p.hasPermission("fakeplayer.command.spawn"))return;
+        if(!SurvivalRules.member(p.getWorld())){say(p,"请在生存主世界、下界或末地召唤假人。");return;}
         if(creating.contains(p.getUniqueId())){say(p,"上一位假人正在创建，请稍等。");return;}
         if(owned(p).size()>=LIMIT){say(p,"已有5个假人，请先收回一个。");list(p);return;}
         if(manager().getSize()>=20){say(p,"全服已有20个假人，请稍后再试。");return;}
         creating.add(p.getUniqueId());p.closeInventory();
-        try{manager().spawnAsync(p,null,p.getLocation().clone(),-1).whenComplete((bot,error)->Bukkit.getScheduler().runTask(plugin,()->{
-            if(error==null&&bot!=null)manager().setSelection(p,bot);
-            if(p.isOnline())say(p,error==null?"假人已创建，可从“我的假人”分别管理。":"创建失败，可能达到全服上限；请查看控制台具体原因。");
-            if(error!=null)plugin.getLogger().log(java.util.logging.Level.WARNING,"假人创建失败",error);
-            Bukkit.getScheduler().runTaskLater(plugin,()->creating.remove(p.getUniqueId()),80);
-        }));}catch(Exception e){creating.remove(p.getUniqueId());say(p,"暂时无法创建：可能已达到假人上限。");}
+        Location requested = p.getLocation().clone();
+        try {
+            summon(p, requested).whenComplete((bot, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
+                creating.remove(p.getUniqueId());
+                if (error == null && p.isOnline()) {
+                    manager().setSelection(p, bot);
+                    say(p, "假人已创建，可从“我的假人”分别管理。");
+                } else if (error != null) {
+                    if (p.isOnline()) say(p, "假人未能抵达召唤地点，请重试。");
+                    plugin.getLogger().log(java.util.logging.Level.WARNING, "假人创建失败", error);
+                }
+            }));
+        } catch (Exception error) {
+            creating.remove(p.getUniqueId());
+            say(p,"暂时无法创建：可能已达到假人上限。");
+        }
+    }
+
+    java.util.concurrent.CompletableFuture<Player> summon(Player owner, Location requested) {
+        var result = new java.util.concurrent.CompletableFuture<Player>();
+        manager().spawnAsync(owner, null, requested.clone(), -1).whenComplete((bot, error) -> {
+            if (error != null) result.completeExceptionally(error);
+            else Bukkit.getScheduler().runTaskLater(plugin,
+                    () -> verifyPlacement(bot, requested, result, true), 20);
+        });
+        return result;
+    }
+
+    private void verifyPlacement(Player bot, Location requested,
+                                 java.util.concurrent.CompletableFuture<Player> result, boolean allowCorrection) {
+        if (!isCurrentDummy(bot)) {
+            result.completeExceptionally(new IllegalStateException("Fake player left during placement"));
+            return;
+        }
+        Location actual = bot.getLocation();
+        if (actual.getWorld().equals(requested.getWorld())
+                && Math.abs(actual.getX() - requested.getX()) < 1
+                && Math.abs(actual.getZ() - requested.getZ()) < 1
+                && Math.abs(actual.getY() - requested.getY()) < 4) {
+            result.complete(bot);
+            return;
+        }
+        if (allowCorrection) {
+            bot.teleportAsync(requested).whenComplete((moved, error) ->
+                    Bukkit.getScheduler().runTaskLater(plugin,
+                            () -> verifyPlacement(bot, requested, result, false), 10));
+            return;
+        }
+        manager().remove(bot.getName(), "召唤位置未能确认");
+        result.completeExceptionally(new IllegalStateException("Fake player placement did not settle at " + requested));
+    }
+
+    private boolean isCurrentDummy(Player player) {
+        return player.isOnline() && Bukkit.getPlayer(player.getUniqueId()) == player && isDummy(player);
     }
     void detail(Player p,UUID id){
         Player b=target(p,id);if(b==null){say(p,"该假人已离线或不属于你。");list(p);return;}
@@ -174,6 +223,7 @@ final class DummyControls implements Listener {
         player.setAffectsSpawning(false);
         automatic.remove(player.getUniqueId());
         clearPluginActions(player);
+        Bukkit.getScheduler().runTask(plugin, () -> completeClientLoad(player));
     }
 
     private void clearPluginActions(Player player) {
@@ -185,7 +235,31 @@ final class DummyControls implements Listener {
 
     @EventHandler(priority=EventPriority.MONITOR)
     public void world(PlayerChangedWorldEvent event) {
-        if (isDummy(event.getPlayer())) event.getPlayer().setAffectsSpawning(false);
+        Player player = event.getPlayer();
+        if (!isDummy(player)) return;
+        player.setAffectsSpawning(false);
+        Bukkit.getScheduler().runTask(plugin, () -> completeClientLoad(player));
+    }
+
+    private boolean loggedClientLoadFailure;
+
+    private void completeClientLoad(Player player) {
+        if (!isCurrentDummy(player)) return;
+        try {
+            Object handle = player.getClass().getMethod("getHandle").invoke(player);
+            Object connection = handle.getClass().getField("connection").get(handle);
+            handle.getClass().getMethod("hasChangedDimension").invoke(handle);
+            if (!(boolean) connection.getClass().getMethod("hasClientLoaded").invoke(connection)) {
+                Class<?> packet = Class.forName("net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket");
+                connection.getClass().getMethod("handleAcceptPlayerLoad", packet)
+                        .invoke(connection, packet.getConstructor().newInstance());
+            }
+        } catch (ReflectiveOperationException error) {
+            if (!loggedClientLoadFailure) {
+                loggedClientLoadFailure = true;
+                plugin.getLogger().log(java.util.logging.Level.WARNING, "Cannot acknowledge fake-player world load", error);
+            }
+        }
     }
 
     @EventHandler(priority=EventPriority.HIGHEST, ignoreCancelled=true)

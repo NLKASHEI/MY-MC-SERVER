@@ -299,6 +299,13 @@ final class MiaoInterface implements Listener {
         Player p=e.getPlayer();if(!authenticated(p))return;
         String cmd=e.getMessage().substring(1).toLowerCase(Locale.ROOT);String root=cmd.split(" ",2)[0];
         String simple=root.contains(":")?root.substring(root.indexOf(':')+1):root;
+        if (Set.of("fp", "fakeplayer", "fakeplayer-ce:fp", "fakeplayer-ce:fakeplayer").contains(root)
+                && cmd.trim().split("\\s+").length == 2 && cmd.trim().endsWith(" spawn")
+                && Bukkit.getPluginManager().isPluginEnabled("FakePlayer-CE")) {
+            e.setCancelled(true);
+            bots.spawn(p);
+            return;
+        }
         if(plugin.inCuboid(p)&&Set.of("trust","untrust","trustlist","abandonclaim","containertrust","accesstrust","permissiontrust").contains(simple)) {
             e.setCancelled(true);
             String original=e.getMessage().substring(1);String[] args=original.contains(" ")?original.substring(original.indexOf(' ')+1).trim().split("\\s+"):new String[0];
